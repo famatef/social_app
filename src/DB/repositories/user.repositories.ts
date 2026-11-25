@@ -7,3 +7,5 @@ export class UserRepository extends DBRepository<IUser> {
         super(model);
     }
 }
+const userRepo = new UserRepository();
+export default userRepo;
