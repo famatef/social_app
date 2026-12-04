@@ -23,7 +23,7 @@ export class RedisService {
         await this.redis_client.connect();
         console.log("Redis connected Successfully")
     }
-      setValue = async ({key, value, ttl} : {key:string,value:string,ttl:number}) => {
+      setValue = async ({key, value, ttl} : {key:string,value:string,ttl?:number}) => {
     try {
         value = typeof value === "string" ? value : JSON.stringify(value);
         return ttl ?
@@ -33,7 +33,7 @@ export class RedisService {
         console.log(err);
     }
 };
-  update = async ({key, value, ttl} : {key:string,value:string,ttl:number}) => {
+  update = async ({key, value, ttl} : {key:string,value:string,ttl?:number}) => {
     try {
         if(!await this.redis_client.exists(key))return 0
         return ttl ?

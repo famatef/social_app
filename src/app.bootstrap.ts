@@ -10,6 +10,7 @@ import ConnectionDB from "./DB/connectionDB";
 import redisService from "./DB/redis.connection";
 import {pipeline} from "stream/promises"
 import { S3Service } from "./common/service/s3.service";
+import notificationService from "./common/service/notification.service";
 import { pipe } from "zod";
 const express = require("express");
 const app = express();
@@ -29,6 +30,9 @@ const bootstrap = async () => {
     await redisService.connect();
     app.get("/", (req: Request, res:Response,next:NextFunction) => {
         res.status(200).json({ message: "hello on my app" });
+    });
+    app.post('/send-notification',async (req: Request, res: Response, next: NextFunction) => {
+        await notificationService.sendNotification({token:req.body.token,data:{title:"hi hi hi",body:"hi hi hi"}})
     });
     app.use("/auth", authRouter);
     app.delete("/upload",async (req:Request,res:Response,next:NextFunction)=>{

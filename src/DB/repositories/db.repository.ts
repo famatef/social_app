@@ -1,6 +1,7 @@
 import type {Model} from 'mongoose';
-import type {QueryFilter, ProjectionType, QueryOptions} from 'mongoose';
+import type {QueryFilter, ProjectionType, QueryOptions, UpdateQuery} from 'mongoose';
 import type {PopulateOptions} from 'mongoose';
+import { meta } from 'zod/v4/core';
 export abstract class DBRepository<T> {
     constructor(public readonly model: Model<T>) {}
     create = async (data : Partial<T>) => {
@@ -31,15 +32,15 @@ findById = async ({id,options={}}:{
 }
 findByIdAndUpdate = async ({id,update,options={}}:{
     id:any,
-    update: Partial<T>,
+    update: UpdateQuery<T>,
     options: QueryOptions<T>
 }) => {
     return await this.model.findByIdAndUpdate(id, update, {new: true, runValidators: true, ...options});
 }
 findOneAndUpdate = async ({filter,update,options={}}:{
     filter: QueryFilter<T>,
-    update: Partial<T>,
-    options: QueryOptions<T>
+    update: UpdateQuery<T>,
+    options?: QueryOptions<T>
 }) => {
     return await this.model.findOneAndUpdate(filter, update, {new: true, runValidators: true, ...options});
 }
@@ -48,5 +49,44 @@ deleteMany = async ({filter}:{
 }) => {
     return await this.model.deleteMany(filter);
 }
+paginate = async({
+    page=1,
+    limit=2,
+    populate,
+    sort,
+    search
+    }:{
+    page?: number,
+    limit?: number,
+    populate?: string,
+    sort?: string,
+    search?: QueryFilter<T>
+}) => {
+    page = Number(page) || 1;
+    limit = Number(limit) || 2;
+    if(page < 0) page = 1;
+    if(limit < 0) limit = 2;
+    const skip = (page - 1) * limit;
+    const query = this.model.find({... (search ?? {})});
+    if (populate) query.populate(populate);
+    const [data,totalDoc] = await Promise.all([
+        query
+        .sort(sort)
+        .skip(skip)
+        .limit(limit),
+        this.model.countDocuments({... (search ?? {})})
+    ])
+    const totalPages = Math.ceil(totalDoc / limit);
+    return {
+        meta: {
+            currentPage: page,
+            totalPages,
+            totalDoc,
+            limit,
+        },
+        data
+        }
+    }
 }
+
 

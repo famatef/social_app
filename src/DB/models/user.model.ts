@@ -1,4 +1,4 @@
-import mongoose from "mongoose";
+import mongoose, { Types } from "mongoose";
 import { GenderEnum, RoleEnum } from "../../common/enum/user.enum";
 import { hashSync } from "bcrypt";
 import { boolean } from "zod";
@@ -15,6 +15,7 @@ import { boolean } from "zod";
     isConfirmed: boolean;
     profileImage?: string;
     isDeleted:boolean
+    friends: Types.ObjectId[];
 }
 const userSchema = new mongoose.Schema<IUser>(
     {
@@ -29,6 +30,7 @@ const userSchema = new mongoose.Schema<IUser>(
         isConfirmed: { type: Boolean, default: false },
         profileImage: { type: String },
         isDeleted:Boolean,
+        friends:[{type:Types.ObjectId, ref:"User"}]
 
     },
     {

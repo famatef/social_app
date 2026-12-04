@@ -1,7 +1,7 @@
 import mongoose from "mongoose";
-import { DB_URI } from "../config/config.service";
+import { DB_URI, DB_URI_ONLINE } from "../config/config.service";
 const ConnectionDB = async () => {
-    await mongoose.connect(DB_URI)
+    await mongoose.connect(DB_URI  )
     .then(() => {
         console.log("Database connected successfully");
     })

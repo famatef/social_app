@@ -6,7 +6,7 @@ import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
 import { randomUUID } from 'crypto'
 import { AWS_REGION,AWS_BUCKET_NAME,AWS_ACCESS_KEY,AWS_SECRET_ACCESS_KEY } from "../../config/config.service"
 import { createReadStream } from "node:fs"
-import { kMaxLength } from "node:buffer"
+
 
 export class  S3Service{
     private readonly client:S3Client

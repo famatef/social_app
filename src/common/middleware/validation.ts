@@ -10,15 +10,22 @@ export const validation = (schema: SchemaType) => {
         
             const ResultError=[]
             for (const key of Object.keys(schema)as ReqType[]) {
-                if (!schema[key]) continue
-                const result = schema[key]?.safeParse(req[key])
-                if (!result?.success) {
-                    ResultError.push(result?.error.message)
+                if (req.file){
+                    req.body.attachments = req.file
                 }
-            }
-            if (ResultError.length > 0) {
+                if (req.files){
+                    req.body.attachments = req.files
+                }
+                if(!schema[key])continue;
+                const {success, error} = schema[key]?.safeParse(req[key])
+                if (!success) {
+                    ResultError.push(error?.message)
+                }
+            }if (ResultError.length > 0) {
                 throw new AppError(JSON.parse(ResultError.join(', ')), 400)
             }
+
+                
             next()
         
     }
