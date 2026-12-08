@@ -12,6 +12,10 @@ import {pipeline} from "stream/promises"
 import { S3Service } from "./common/service/s3.service";
 import notificationService from "./common/service/notification.service";
 import { pipe } from "zod";
+import postRouter  from "./modules/posts/post.controller";
+import commentRouter from "./modules/comments/comment.controller";
+import { GraphQLObjectType,GraphQLSchema,GraphQLString } from "graphql";
+import { createHandler } from "graphql-http";
 const express = require("express");
 const app = express();
 const port =3000;
@@ -35,6 +39,8 @@ const bootstrap = async () => {
         await notificationService.sendNotification({token:req.body.token,data:{title:"hi hi hi",body:"hi hi hi"}})
     });
     app.use("/auth", authRouter);
+    app.use("/posts", postRouter)
+    app.use("/comments",commentRouter)
     app.delete("/upload",async (req:Request,res:Response,next:NextFunction)=>{
         const { keys } = req.body as { keys: string[] };
         const data = await new S3Service().deleteFiles(keys)
@@ -58,6 +64,20 @@ const bootstrap = async () => {
             
         res.status(200).json({data});
     });
+    const schema =new GraphQLSchema({
+        query: new GraphQLObjectType({
+            name:"query",
+            fields:{
+                hello:{
+                    type:GraphQLString,
+                    resolve:()=>{
+                        return "hello"
+                    }
+                }
+            }
+        })
+    })
+    app.use("/graphql", createHandler({ schema }));
     app.get("/upload/*path",async(req:Request,res:Response,next:NextFunction)=>{
         const {path} =req.params as {path:string[]}
         const key = path.join("/")

@@ -11,6 +11,7 @@ import fi from "zod/v4/locales/fi.js"
 import { postAvailability } from "../../common/utils/post.avaliability"
 import type { UpdateQuery } from "mongoose"
 import type { IPost } from "../../DB/models/post.model"
+import { CommentRepository } from "../../DB/repositories/comment.repository"
 
 
 
@@ -19,6 +20,10 @@ class PostService {
     private readonly _userRepo = userRepository
     private readonly _postRepo = postRepository
     private readonly s3Service = new S3Service()
+    private readonly _commentRepo =new CommentRepository()
+    constructor(){
+
+    }
 
     updatePost = successResponse(async (req: Request, res: Response, _next: NextFunction) => {
         const { postId } = req.params
@@ -124,58 +129,72 @@ class PostService {
     })
 
     getPosts = successResponse(async (req: Request, res: Response, _next: NextFunction) => {
-        const { page: pageQuery = "1", limit: limitQuery = "2" } = req.query as { page?: string, limit?: string }
-        const page = Number(pageQuery)
-        const limit = Number(limitQuery)
-        const userId = req.user
-            ? (req.user as HydratedDocument<NonNullable<typeof req.user>>)._id
-            : undefined
-        const authenticatedSearch = userId
-            ? [
-                { availability: AvailabilityEnum.onlyMe, createdBy: userId },
-                { availability: AvailabilityEnum.friends, createdBy: { $in: [...(req.user?.friends || []), userId] } },
-                { tags: { $in: [userId] } }
-            ]
-            : []
-        const { data,meta}= await this._postRepo.paginate({
-            limit,
-            page,
-            search: {
+        const userId = (req.user as HydratedDocument<NonNullable<typeof req.user>>)._id
+        const posts = await this._postRepo.find({
+            filter: {
                 $or: [
-                    { availability: AvailabilityEnum.public },
-                    ...authenticatedSearch
+                    { availability: AvailabilityEnum.onlyMe, createdBy: userId },
+                    { availability: AvailabilityEnum.friends, createdBy: { $in: [...(req.user?.friends || []), userId] } },
+                    { tags: { $in: [userId] } }
+                ]
+            },
+            options: {
+                populate:[
+                    {
+                        path:"comments",
+                        match:{commentId:{$exists:false}},
+                        populate:[
+                            {
+                                path:"replies"
+                            }
+
+                        ]
+                    }
                 ]
             }
         })
+        
+
         return {
-            data,
-            meta,
+            data: posts,
             statusCode: 200
         }
     })
 
     likePost = successResponse(async (req: Request, res: Response, _next: NextFunction) => {
         const { postId } = req.params
-        const { flag } = req.query
-        const userId = (req.user as HydratedDocument<NonNullable<typeof req.user>>)._id
-        const updateQuery: UpdateQuery<IPost> = flag === "dislike"
-            ? { $pull: { likes: userId } }
-            : { $addToSet: { likes: userId } }
-
-        const post = await this._postRepo.findOneAndUpdate({
+        const post = await this._postRepo.findOne({
             filter: {
-                _id: postId,
-                $or: postAvailability(req)
+                _id: postId
+            },
+            options: {}
+        })
+        if(!post) throw new AppError("Post not found", 404)
+        const userId = (req.user as HydratedDocument<NonNullable<typeof req.user>>)._id
+        const isLike = post.likes?.some((id) => id.toString() === userId.toString()) ?? false
+        const updateQuery = isLike ?
+           {$pull:{likes: userId}}
+           : {$addToSet:{likes: userId}}
+        const data = await this._postRepo.findOneAndUpdate({
+            filter: {
+                _id: postId
             },
             update: updateQuery
         })
-
         return {
-            data: post,
+            message: isLike ? "Post unliked" : "Post liked",
+            data,
             statusCode: 200
         }
     })
-}
+        
+    
+        
+        
+    
 
+
+
+}
 
 export default new PostService()
